@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.mo
+.venv/
+dist/
+build/
+local-desk/
+node_modules/
+.env*
+local-atlas/
+atlas-data/
+atlas-demo/
+atlas-fixtures/
+atlas-evidence/

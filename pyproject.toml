@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools==80.9.0","wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bundle-origin-atlas"
+version = "0.1.0"
+description = "Trace which shipped JAR resource supplies each translated key under different JVM default locales."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{name = "Bundle Origin Atlas contributors"}]
+
+[project.scripts]
+bundle-atlas = "bundle_origin_atlas.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Master-626/bundle-origin-atlas"
+Issues = "https://github.com/Master-626/bundle-origin-atlas/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bundle_origin_atlas = ["static/*"]
+
