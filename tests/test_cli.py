@@ -61,3 +61,36 @@ class CliHandoff(unittest.TestCase):
         original=(d/"contract.json").read_bytes()
         self.cli("fixtures",d,code=2)
         self.assertEqual((d/"contract.json").read_bytes(),original)
+
+    def test_show_host_filters_findings_and_preserves_the_full_gate(self):
+        self.cli("demo")
+        full = self.cli("show")
+        self.assertTrue(any(f["host"] is None for f in full["findings"]))
+        for host in ("fr", "root", "de"):
+            with self.subTest(host=host):
+                filtered = self.cli("show", "--host", host)
+                expected = [f for f in full["findings"] if f["host"] == host]
+                self.assertEqual(filtered, {**full, "findings": expected})
+                if host in ("fr", "root"):
+                    self.assertTrue(expected)
+                else:
+                    self.assertEqual(expected, [])
+        self.assertEqual(self.cli("show"), full)
+        self.assertEqual(self.cli("gate", code=3), full["gate"])
+
+    def test_show_host_combines_with_key_request_and_explicit_audit(self):
+        aid = self.cli("demo")["audit_id"]
+        inputs = self.base / "inputs"
+        self.cli("fixtures", inputs)
+        active = self.cli("audit", inputs / "old.jar", inputs / "corrected.jar",
+                          inputs / "contract.json")
+        full = self.cli("show", "--audit-id", aid)
+        filtered = self.cli("show", "--audit-id", aid, "--host", "root",
+                            "--request", "fr-CA", "--key", "same.caption")
+        expected = [f for f in full["findings"]
+                    if (f["host"], f["request"], f["key"])
+                    == ("root", "fr-CA", "same.caption")]
+        self.assertEqual(len(expected), 1)
+        self.assertEqual(filtered, {**full, "findings": expected})
+        self.assertEqual(self.cli("show")["audit_id"], active["audit_id"])
+        self.assertEqual(self.cli("gate"), active["gate"])

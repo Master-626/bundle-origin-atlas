@@ -180,6 +180,34 @@ class Boundaries(unittest.TestCase):
              (("BOOT-INF/classes/p/M.properties","key=other"),"nested_layout")):
             self.blocked(pack([item]),code)
 
+    def test_manifest_unfolds_utf8_bytes_before_decoding(self):
+        # A 72-byte physical line can end partway through a UTF-8 character.
+        # java.util.jar.Manifest reconstructs the bytes before decoding them.
+        for value in (b"a" * 62 + b"\xc3\r\n \xa9",
+                      b"a" * 62 + b"\xf0\r\n \x9f\r\n \x9a\x80"):
+            with self.subTest(value=value):
+                manifest = b"Manifest-Version: 1.0\r\nComment: " + value + b"\r\n\r\n"
+                report = snapshot([("META-INF/MANIFEST.MF", manifest),
+                                   ("p/M.properties", "key=ok")])
+                self.assertEqual(report["scenarios"][0]["new"]["keys"]["key"]["value"], "ok")
+
+    def test_manifest_still_rejects_invalid_utf8_and_orphan_continuations(self):
+        for manifest in (b"Manifest-Version: 1.0\r\nComment: caf\xc3\r\n x\r\n\r\n",
+                         b"Manifest-Version: 1.0\r\nComment: \xff\r\n\r\n",
+                         b" orphan\r\nManifest-Version: 1.0\r\n\r\n"):
+            with self.subTest(manifest=manifest):
+                self.blocked(pack([("META-INF/MANIFEST.MF", manifest)]), "invalid_manifest")
+
+    def test_manifest_continuations_keep_profile_restrictions_and_section_boundary(self):
+        prefix = b"Manifest-Version: 1.0\r\nComment: caf\xc3\r\n \xa9\r\n"
+        for attribute, code in ((b"Multi-Release: tr\r\n ue\r\n", "multi_release"),
+                                (b"Class-Path: \r\n other.jar\r\n", "external_classpath")):
+            with self.subTest(code=code):
+                self.blocked(pack([("META-INF/MANIFEST.MF", prefix + attribute + b"\r\n")]), code)
+        manifest = prefix + b"\r\nName: p/\r\nMulti-Release: true\r\nClass-Path: other.jar\r\n\r\n"
+        report = snapshot([("META-INF/MANIFEST.MF", manifest), ("p/M.properties", "key=ok")])
+        self.assertEqual(report["scenarios"][0]["new"]["keys"]["key"]["value"], "ok")
+
     def test_refuse_class_shadow_both_base_and_localized(self):
         for name in ("p/M.class","p/M_de.class"):
             self.blocked(pack([(name,b"not-loaded"),("p/M.properties","key=ok")]),"class_shadow")
