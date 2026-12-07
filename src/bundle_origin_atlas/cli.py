@@ -17,6 +17,7 @@ def main(argv=None):
     x=s.add_parser("audit",help="Compare two JARs as inert data and activate the resulting audit.")
     for name in ("old","new","contract"):x.add_argument(name,type=Path)
     x=s.add_parser("show",help="Show an audit; optionally filter its findings.");x.add_argument("--audit-id");x.add_argument("--key");x.add_argument("--request")
+    x.add_argument("--host",help="Filter findings by an exact host locale; audit and gate totals stay unfiltered.")
     x=s.add_parser("activate");x.add_argument("id")
     x=s.add_parser("ack",help="Accept a specific known risk with a recorded reason (does NOT repair the release).")
     x.add_argument("audit_id");x.add_argument("finding_id");x.add_argument("reason");x.add_argument("--revision",type=int)
@@ -54,7 +55,11 @@ def main(argv=None):
                 v=d.state(a.audit_id)
                 if not v["initialized"]:raise ValueError("Run audit or demo first.")
                 if a.cmd=="gate":out=v["gate"];exitcode=3 if out["status"]=="blocked" else 0
-                else:out={**v,"findings":[i for i in v["findings"] if (not a.key or i.get("key")==a.key) and (not a.request or i.get("request")==a.request)]}
+                else:
+                    out={**v,"findings":[i for i in v["findings"]
+                        if (not a.key or i.get("key")==a.key)
+                        and (not a.request or i.get("request")==a.request)
+                        and (a.host is None or i.get("host")==a.host)]}
             elif a.cmd=="activate":
                 v=d.activate(a.id);out={"audit_id":v["audit_id"],"gate":v["gate"]}
             elif a.cmd in ("ack","reopen"):
