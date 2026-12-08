@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 ALLOWED={"src","tests","examples","scripts","docs",".github"}
-TOP={".gitignore",".gitattributes","pyproject.toml","README.md","README.zh-CN.md","LICENSE","SECURITY.md","requirements-build.lock","requirements-qa.lock","CHANGELOG.md","CONTRIBUTING.md"}
+TOP={".gitignore",".gitattributes","pyproject.toml","README.md","README.zh-CN.md","LICENSE","SECURITY.md","requirements-build.lock","requirements-qa.lock","CHANGELOG.md","CHANGES.md","CONTRIBUTING.md"}
 
 def build(out):
     out=Path(out).absolute()

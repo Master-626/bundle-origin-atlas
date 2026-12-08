@@ -7,7 +7,8 @@ import os
 import re
 
 from .engine import analyze
-from ._disk import StoreError,Transactions,fail,json_bytes,obj,plain,put,read,sync
+from ._disk import StoreError as StoreError
+from ._disk import Transactions,fail,json_bytes,obj,plain,put,read,sync
 
 MAX_JAR=16*1024*1024
 MAX_CONTRACT=256*1024

@@ -50,24 +50,26 @@ def _read(archive, info, cap):
 
 
 def _manifest(data):
-    try:
-        text = data.decode("utf-8")
-    except UnicodeDecodeError:
-        raise AuditError("invalid_manifest", "The JAR manifest is not valid UTF-8.") from None
-    # Continuations begin with one ASCII space. Only main-section attributes
-    # affect this classpath model; package metadata below the blank is irrelevant.
+    # Manifest wrapping counts bytes, so a continuation can split a UTF-8
+    # sequence. Unfold physical lines before decoding the logical attributes.
     lines = []
-    for line in re.split(r"\r\n|\r|\n", text):
-        if not line:
-            break
-        if line.startswith(" "):
-            if not lines:
-                raise AuditError("invalid_manifest", "Invalid manifest continuation.")
+    for line in re.split(rb"\r\n|\r|\n", data):
+        if line.startswith(b" ") and lines and lines[-1]:
             lines[-1] += line[1:]
         else:
             lines.append(line)
+    try:
+        lines = [line.decode("utf-8") for line in lines]
+    except UnicodeDecodeError:
+        raise AuditError("invalid_manifest", "The JAR manifest is not valid UTF-8.") from None
+    # Only main-section attributes affect this classpath model; package metadata
+    # below the blank is irrelevant.
     attrs = {}
     for line in lines:
+        if not line:
+            break
+        if line.startswith(" "):
+            raise AuditError("invalid_manifest", "Invalid manifest continuation.")
         key, sep, value = line.partition(": ")
         if not sep or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*",key) or key.lower() in attrs:
             raise AuditError("invalid_manifest", "Malformed or duplicate main manifest attribute.")
